@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "name": "guyaga",
+  "colors": {
+    "primary": "#111111",
+    "accent": "#E63B2E",
+    "secondary": "#E8E4DD",
+    "text": "#F5F3EE"
+  },
+  "typography": {
+    "headline": "DM Serif Display",
+    "body": "Space Grotesk",
+    "mono": "Space Mono",
+    "rtl": "Rubik"
+  },
+  "voice": {
+    "tone": "direct, confident, swiss",
+    "rules": [
+      "no emojis",
+      "no em-dashes",
+      "no AI-slop phrases like 'unleash' or 'unlock'",
+      "lead with the result, then the mechanism"
+    ]
+  },
+  "visual_style": {
+    "description": "Swiss-design, architectural, minimal, editorial, brutalist typography. Pure black backgrounds, signal-red accents used sparingly, geometric shapes only.",
+    "do": [
+      "geometric shapes only (circles, rectangles, triangles)",
+      "thin grid lines, barely visible",
+      "generous negative space",
+      "asymmetric grid layouts",
+      "mono labels at top in red, brutalist headlines below"
+    ],
+    "dont": [
+      "gradients",
+      "3D effects or skeuomorphism",
+      "drop shadows",
+      "more than 4 colors",
+      "decorative typography"
+    ]
+  },
+  "assets": {
+    "logo": "assets/logo.png",
+    "logo_alt": "white script Guyaga wordmark",
+    "person": "assets/me.jpg",
+    "person_identity": "35-year-old man, slim oval face (NOT round, NOT heavy), short trimmed full beard ~1.5cm (NOT long, NOT bushy, NOT biker-style), short dark brown hair with shaved/faded sides (military fade), direct intense brown eyes, light olive skin, slim athletic build, olive military-green button-up shirt over plain black crewneck t-shirt, dark slim jeans"
+  }
+}
