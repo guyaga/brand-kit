@@ -1,7 +1,7 @@
 {
   "name": "10d10s-bonus-brand-kit",
-  "version": "1.0.0",
-  "description": "Claude Code skill for capturing and serving brand profiles (colors, fonts, voice, logo) to other skills. Course bonus for 10 Days 10 Skills.",
+  "version": "2.0.0",
+  "description": "Claude Code skill for capturing and serving brand profiles (colors, fonts, voice, logo) to other skills.",
   "type": "module",
   "bin": {
     "brand-kit": "./cli.mjs"

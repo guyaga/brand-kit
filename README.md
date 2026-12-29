@@ -1,68 +1,65 @@
 # brand-kit
 
-A Claude Code skill for capturing your brand once and serving it to every other brand-aware skill.
-
-> Course bonus for the **10 Days, 10 Skills** AI course by [Guy Aga](https://bestguy.ai).
+A Claude Code skill by [Guy Aga](https://bestguy.ai). Capture a brand once, use it in every skill.
 
 ![Workflow](docs/infographic.png)
 
-## What it does
+**What it makes:** a brand profile for each brand you work with: colours, fonts, voice, visual do's and don'ts, and logo files (SVG and PNG), saved in `~/.claude/brand-kits/<name>/`. Podium decks, explainer videos, shoppable sites, landing pages, carousels and social posts read it, so their output is on brand without you repeating yourself.
 
-Stop hardcoding colors, fonts, and logos in every skill. `brand-kit`:
+**What you need:**
+- Claude Code and Node 20+.
+- Recommended, to read a brand from a website: the **Firecrawl CLI** (free tier is enough): `npm i -g firecrawl-cli`, then `firecrawl login` (browser sign-in). Or set `FIRECRAWL_API_KEY`. Without either, Claude reads the site itself or asks you.
+- Optional, to turn a PNG logo into SVG when no SVG exists: Python with `pip install potracer resvg_py pillow numpy`.
+- Cost: nothing beyond Firecrawl credits (one scrape per page, a few pages per brand).
 
-1. Captures your brand profile through a conversational interview (or a JSON file you paste in).
-2. Stores it at `~/.claude/brand-kits/<name>/` — outside any skill folder, persists across reinstalls.
-3. Serves the active brand to any other skill via a tiny helper: `getActiveBrand()`.
-
-You can store as many brand profiles as you want and switch the active one with one command. Useful if you work with multiple clients.
-
-## Install
-
-**Windows (PowerShell):**
-```powershell
-iwr https://raw.githubusercontent.com/guyaga/brand-kit/main/install.ps1 | iex
+**Install** — paste into Claude Code:
+```
+Install the brand-kit skill from https://github.com/guyaga/brand-kit: clone it to ~/.claude/skills/brand-kit (or "git pull" there if it exists), run "npm install" and "node setup.mjs" in that folder, then run "node cli.mjs doctor" and tell me in plain words what is ready and what I should install next.
 ```
 
-**Mac / Linux:**
-```bash
-curl -fsSL https://raw.githubusercontent.com/guyaga/brand-kit/main/install.sh | bash
+**First requests to try:**
+- "Make a brand kit from https://my-site.com"
+- "Show my active brand" · "Switch brand to acme"
+- "Check what's missing from my brand and ask me for it"
+- "Here is our logo and two posts we like: add them to the brand"
+
+You can still use the one-line installers: `iwr https://raw.githubusercontent.com/guyaga/brand-kit/main/install.ps1 | iex` (Windows) or `curl -fsSL https://raw.githubusercontent.com/guyaga/brand-kit/main/install.sh | bash` (Mac/Linux).
+
+## Commands
+
+Run from `~/.claude/skills/brand-kit`:
+
+| Command | What it does |
+|---|---|
+| `node cli.mjs doctor` | What is installed and connected, and the next step |
+| `node cli.mjs init` | Interview in the terminal (for people; Claude uses `save`) |
+| `node cli.mjs save brand.json [--replace]` | Save a brand from a JSON file and copy its asset files in. `--replace` keeps a dated backup |
+| `node cli.mjs check [name]` | What is missing (logo SVG, light/dark logo, Hebrew font, voice rules...) |
+| `node cli.mjs list` | All brands, ★ = active |
+| `node cli.mjs use <name>` | Set the active brand |
+| `node cli.mjs show [name]` | Print the brand JSON (active brand by default) |
+| `node cli.mjs path [name]` | Print the brand folder |
+
+## Output format
+
+This is the contract other skills rely on.
+
+### Storage layout
 ```
-
-**Manual:**
-```bash
-git clone https://github.com/guyaga/brand-kit ~/.claude/skills/brand-kit
-cd ~/.claude/skills/brand-kit
-npm install
-node setup.mjs
+~/.claude/brand-kits/
+├── active.txt            one line: the name of the active brand
+└── <name>/               one folder per brand, <name> is a lowercase slug
+    ├── brand.json        the profile (below)
+    ├── brand.json.bak-…  dated backups made by "save --replace"
+    └── assets/           logo.svg, logo.png, logo-light.svg, logo-dark.svg, person photo, ...
 ```
+Brands live outside the skill folder, so updating the skill never touches them.
 
-## Quick start
-
-```bash
-# Create your first brand (interactive interview)
-node ~/.claude/skills/brand-kit/cli.mjs init
-
-# List all brands
-node ~/.claude/skills/brand-kit/cli.mjs list
-
-# Switch the active brand
-node ~/.claude/skills/brand-kit/cli.mjs use <name>
-
-# Print the active brand
-node ~/.claude/skills/brand-kit/cli.mjs show
-
-# Print the brand folder path
-node ~/.claude/skills/brand-kit/cli.mjs path
-```
-
-## Schema
-
-Each brand is a single `brand.json` file with this shape:
-
+### brand.json
 ```json
 {
-  "schema_version": 1,
-  "name": "guyaga",
+  "schema_version": 2,
+  "name": "acme",
   "colors": {
     "primary": "#111111",
     "accent": "#E63B2E",
@@ -76,71 +73,67 @@ Each brand is a single `brand.json` file with this shape:
     "rtl": "Rubik"
   },
   "voice": {
-    "tone": "direct, confident, swiss",
-    "rules": ["no emojis", "no em-dashes"]
+    "tone": "direct, confident",
+    "rules": ["no emojis", "lead with the result"]
   },
   "visual_style": {
-    "description": "Swiss-design, architectural, minimal, editorial",
-    "do": ["geometric shapes", "negative space"],
-    "dont": ["gradients", "3D"]
+    "description": "Swiss, minimal, editorial. One sentence an image prompt can reuse.",
+    "do": ["generous negative space"],
+    "dont": ["gradients", "drop shadows"]
   },
   "assets": {
     "logo": "assets/logo.png",
-    "logo_alt": "white script wordmark",
-    "person": "assets/me.jpg",
-    "person_identity": "35yo, slim oval face, short trimmed beard..."
+    "logo_svg": "assets/logo.svg",
+    "logo_light": "assets/logo-light.svg",
+    "logo_dark": "assets/logo-dark.svg",
+    "logo_alt": "black wordmark"
   }
 }
 ```
 
-A working example is at [`examples/guyaga.json`](examples/guyaga.json).
+| Field | Required | Meaning |
+|---|---|---|
+| `schema_version` | yes | `1` or `2`. Version 2 = version 1 plus any extra fields. Readers must ignore fields they don't know |
+| `name` | yes | Lowercase slug, same as the folder name |
+| `colors.primary` | yes | Main brand / background colour, `#RRGGBB` |
+| `colors.accent` | yes | The action colour: buttons, links, highlights. Use sparingly |
+| `colors.secondary` | yes | Second ground or surface colour |
+| `colors.text` | yes | Body text colour on `primary` |
+| `colors.*` | no | Extra colours are allowed (`surface`, `muted`, `success`...) |
+| `typography.headline` / `body` | yes | Font family names, as on Google Fonts where possible |
+| `typography.mono` | no | Defaults to `body` |
+| `typography.rtl` | no | Hebrew / RTL font (for Hebrew output) |
+| `typography.fallback` | no | Nearest Google font when the brand font isn't free |
+| `voice.tone` / `voice.rules` | no | Short tone line and a list of writing rules |
+| `visual_style.description` / `do` / `dont` | no | Text an image or layout prompt can reuse |
+| `assets.logo` | no | PNG logo (most tools can place a PNG) |
+| `assets.logo_svg` | no | SVG logo (websites, sharp print) |
+| `assets.logo_light` / `logo_dark` | no | Logo for dark grounds / logo for light grounds |
+| `assets.person`, `person_identity` | no | Only when a real person should appear in designs, with their consent |
+| `notes`, `positioning`, `channels`, ... | no | Any extra fields; guesses are listed in `notes` |
 
-## Storage layout
+Asset paths are relative to the brand folder (`assets/...`) or absolute.
 
-```
-~/.claude/brand-kits/
-├── active.txt              # one line: name of the active brand
-├── guyaga/
-│   ├── brand.json
-│   └── assets/
-│       ├── logo.png
-│       └── me.jpg
-└── <other-brand>/
-    ├── brand.json
-    └── assets/
-```
+### Reading the brand from another skill
+- **Any language:** `node ~/.claude/skills/brand-kit/cli.mjs show` prints the active brand JSON; `... path` prints its folder.
+- **Node:**
+  ```javascript
+  import { getActiveBrand } from "<home>/.claude/skills/brand-kit/lib/render.mjs";
+  const active = await getActiveBrand();          // null if no readable active brand
+  // active.brand.colors.accent, active.resolved.logo (absolute path or null), active.assetsDir
+  ```
+- **No brand-kit installed, or no active brand:** fall back to the skill's own brand file, or ask.
 
-Brands live OUTSIDE the skill folder. They survive skill upgrades.
+Typical mapping for a deck or page: background = `primary`, text = `text`, accent = `accent`, cards/surfaces = `secondary`, heading font = `headline`, body font = `body`, Hebrew = `rtl`.
 
-## How other skills consume it
+## Example
 
-Any skill can import the public helper:
+[`examples/guyaga.json`](examples/guyaga.json) is the author's own brand, as a full sample.
 
-```javascript
-import { getActiveBrand } from "/path/to/brand-kit/lib/render.mjs";
+## Upgrading from v1
 
-const active = await getActiveBrand();
-if (active) {
-  const { brand, resolved } = active;
-  // brand.colors.accent  → "#E63B2E"
-  // brand.visual_style.description  → string ready to drop in any image-gen prompt
-  // resolved.logo  → absolute path to logo file (or null)
-  // resolved.person  → absolute path to person photo (or null)
-}
-```
-
-If `brand-kit` is not installed, consumer skills should fall back to a per-skill brand source.
-
-## Skills that use brand-kit
-
-- [`social-carousel`](https://github.com/guyaga/social-carousel) — Generates branded multi-slide carousels with the active brand.
-
-More coming as the course rolls out.
+`git pull` is enough. v1 brands keep working (`schema_version: 1` is still read); new commands are `save`, `check` and `doctor`, and `scripts/logo_svg.py` traces a logo to SVG.
 
 ## License
 
-MIT — use it however you want.
-
----
-
-Built for the [10 Days, 10 Skills](https://bestguy.ai/thebigbomb) free AI course by Guy Aga.
+MIT

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "guyaga",
   "colors": {
     "primary": "#111111",
@@ -41,8 +41,6 @@
   },
   "assets": {
     "logo": "assets/logo.png",
-    "logo_alt": "white script Guyaga wordmark",
-    "person": "assets/me.jpg",
-    "person_identity": "35-year-old man, slim oval face (NOT round, NOT heavy), short trimmed full beard ~1.5cm (NOT long, NOT bushy, NOT biker-style), short dark brown hair with shaved/faded sides (military fade), direct intense brown eyes, light olive skin, slim athletic build, olive military-green button-up shirt over plain black crewneck t-shirt, dark slim jeans"
+    "logo_alt": "white script Guyaga wordmark"
   }
 }

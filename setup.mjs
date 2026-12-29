@@ -8,7 +8,7 @@ console.log(`\n✓ Brand-kit ready.\n  Storage: ${ROOT}`);
 
 const brands = listBrands();
 if (brands.length === 0) {
-  console.log(`\nYou have no brands yet. Create your first with:\n  node ${process.cwd()}/cli.mjs init\n`);
+  console.log(`\nYou have no brands yet. Ask Claude: \"make a brand kit from https://your-site.com\"\n  or run: node cli.mjs init\nCheck what is ready: node cli.mjs doctor\n`);
 } else {
   const active = getActiveName();
   console.log(`\n${brands.length} brand(s) installed:`);
