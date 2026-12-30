@@ -39,3 +39,5 @@ Run commands from the skill folder (`~/.claude/skills/brand-kit`).
 - Brand profiles stay on the user's machine. Do not put API keys, emails or phone numbers in `brand.json` unless the user wants contact details in their designs.
 - A person photo (`assets.person`) is only added when the user asks for someone to appear in designs, and only with their own photo.
 - One brand per client. `name` is a lowercase slug.
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.

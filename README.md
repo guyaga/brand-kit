@@ -4,13 +4,16 @@ A Claude Code skill by [Guy Aga](https://bestguy.ai). Capture a brand once, use 
 
 ![Workflow](docs/infographic.png)
 
-**What it makes:** a brand profile for each brand you work with: colours, fonts, voice, visual do's and don'ts, and logo files (SVG and PNG), saved in `~/.claude/brand-kits/<name>/`. Podium decks, explainer videos, shoppable sites, landing pages, carousels and social posts read it, so their output is on brand without you repeating yourself.
+## At a glance
 
-**What you need:**
-- Claude Code and Node 20+.
-- Recommended, to read a brand from a website: the **Firecrawl CLI** (free tier is enough): `npm i -g firecrawl-cli`, then `firecrawl login` (browser sign-in). Or set `FIRECRAWL_API_KEY`. Without either, Claude reads the site itself or asks you.
-- Optional, to turn a PNG logo into SVG when no SVG exists: Python with `pip install potracer resvg_py pillow numpy`.
-- Cost: nothing beyond Firecrawl credits (one scrape per page, a few pages per brand).
+- **What it makes:** a brand profile for each brand you work with (colours, fonts, voice, visual do's and don'ts, logo files in SVG and PNG), saved in `~/.claude/brand-kits/<name>/` for other skills to read.
+- **Good for:** capturing a brand from its website in one step; keeping decks, videos, pages and posts on brand without repeating yourself; switching between client brands; finding what a brand is still missing (SVG logo, dark logo, Hebrew font).
+- **Models and tools:** Node scripts (`cli.mjs`). Optional: Firecrawl to read a brand from a website; Python (potracer, resvg) to turn a PNG logo into SVG.
+- **What you need:** Node 20+. Recommended, CLI first: `npm i -g firecrawl-cli`, then `firecrawl login` (browser); or set `FIRECRAWL_API_KEY`. Runs with no key: Claude then reads the site itself or asks you. Optional: `pip install potracer resvg_py pillow numpy` for SVG logos. `node cli.mjs doctor` shows what is ready.
+- **Cost:** free; a website capture uses a few Firecrawl credits (one scrape per page), and the Firecrawl free tier is enough.
+- **Time:** a few minutes for a first brand from a website.
+- **Works with:** podium, explainer-video, shoppable-film-site, landing-page-builder, social-carousel.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/brand-kit ~/.claude/skills/brand-kit`
 
 **Install** — paste into Claude Code:
 ```
@@ -137,3 +140,7 @@ Typical mapping for a deck or page: background = `primary`, text = `text`, accen
 ## License
 
 MIT
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.
