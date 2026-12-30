@@ -1,16 +1,17 @@
 # brand-kit
 
-A Claude Code skill by [Guy Aga](https://bestguy.ai). Capture a brand once, use it in every skill.
+A Claude Code skill by [Guy Aga](https://bestguy.ai). Set up or find your brand kit once, use it in every skill.
 
 ![Workflow](docs/infographic.png)
 
 ## At a glance
 
-- **What it makes:** a brand profile for each brand you work with (colours, fonts, voice, visual do's and don'ts, logo files in SVG and PNG), saved in `~/.claude/brand-kits/<name>/` for other skills to read.
-- **Good for:** capturing a brand from its website in one step; keeping decks, videos, pages and posts on brand without repeating yourself; switching between client brands; finding what a brand is still missing (SVG logo, dark logo, Hebrew font).
-- **Models and tools:** Node scripts (`cli.mjs`). Optional: Firecrawl to read a brand from a website; Python (potracer, resvg) to turn a PNG logo into SVG.
-- **What you need:** Node 20+. Recommended, CLI first: `npm i -g firecrawl-cli`, then `firecrawl login` (browser); or set `FIRECRAWL_API_KEY`. Runs with no key: Claude then reads the site itself or asks you. Optional: `pip install potracer resvg_py pillow numpy` for SVG logos. `node cli.mjs doctor` shows what is ready.
-- **Cost:** free; a website capture uses a few Firecrawl credits (one scrape per page), and the Firecrawl free tier is enough.
+- **What it makes:** a brand profile for each brand you work with (colours, fonts, voice, visual do's and don'ts, logo files in SVG and PNG), saved in `~/.claude/brand-kits/<name>/` for other skills to read, plus a one-page HTML preview to approve.
+- **How it starts:** it asks whether you have a website, a brand file or guide, or nothing yet. Website: it fetches the logo, colours, fonts, a screenshot and your tone of voice (with Firecrawl when connected). Brand file: it reads your guide and logo. Nothing yet: 6-8 short questions, then 2-3 directions with Nano Banana 3 mood boards to choose from.
+- **Good for:** capturing a brand from its website in one step; starting a brand from zero; keeping decks, videos, pages and posts on brand without repeating yourself; switching between client brands; finding what a brand is still missing (SVG logo, dark logo, Hebrew font).
+- **Models and tools:** Node scripts (`cli.mjs`). Optional: Firecrawl (CLI, API key or the Claude connector) to read a brand from a website; Nano Banana 3 (Gemini) for direction boards; Python (pillow, potracer, resvg) for logo SVGs and screenshot colours.
+- **What you need:** Node 20+. Recommended, CLI first: a free Firecrawl account, then `npm install -g firecrawl-cli` and `firecrawl login --browser`; or set `FIRECRAWL_API_KEY`; or turn on the Firecrawl connector in the Claude app. Runs with no key: it then reads the site with a plain fetch and a screenshot (Chrome or Edge), or asks you. Optional: `GEMINI_API_KEY` for direction boards; `pip install potracer resvg_py pillow numpy` for SVG logos. `node cli.mjs doctor` shows what is ready.
+- **Cost:** free to run. A website capture uses about 1 Firecrawl credit per page (the free plan starts with 1,000). Direction boards cost about $0.04-0.05 each on Nano Banana 3 (about $0.15 for three).
 - **Time:** a few minutes for a first brand from a website.
 - **Works with:** podium, explainer-video, shoppable-film-site, landing-page-builder, social-carousel.
 - **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/brand-kit ~/.claude/skills/brand-kit`
@@ -21,7 +22,9 @@ Install the brand-kit skill from https://github.com/guyaga/brand-kit: clone it t
 ```
 
 **First requests to try:**
+- "Set up my brand kit" (it asks the opening question)
 - "Make a brand kit from https://my-site.com"
+- "I don't have a brand yet, help me make one"
 - "Show my active brand" · "Switch brand to acme"
 - "Check what's missing from my brand and ask me for it"
 - "Here is our logo and two posts we like: add them to the brand"
@@ -34,6 +37,10 @@ Run from `~/.claude/skills/brand-kit`:
 
 | Command | What it does |
 |---|---|
+| `node cli.mjs start` | The opening question, and what is connected (Firecrawl, Gemini) |
+| `node cli.mjs capture <url> --name <slug>` | Read a brand from a website into a draft (Firecrawl CLI, API key, a saved connector result with `--from`, or `--via fetch`) |
+| `node cli.mjs preview <name\|brand.json> [--open]` | One-page HTML preview to approve or fix |
+| `node cli.mjs directions <directions.json> [--open]` | 2-3 brand directions side by side, with their boards |
 | `node cli.mjs doctor` | What is installed and connected, and the next step |
 | `node cli.mjs init` | Interview in the terminal (for people; Claude uses `save`) |
 | `node cli.mjs save brand.json [--replace]` | Save a brand from a JSON file and copy its asset files in. `--replace` keeps a dated backup |
@@ -113,6 +120,10 @@ Brands live outside the skill folder, so updating the skill never touches them.
 | `assets.logo_svg` | no | SVG logo (websites, sharp print) |
 | `assets.logo_light` / `logo_dark` | no | Logo for dark grounds / logo for light grounds |
 | `assets.person`, `person_identity` | no | Only when a real person should appear in designs, with their consent |
+| `display_name` | no | The brand name as written ("Acme Studio") |
+| `voice.samples`, `voice.audience` | no | Real lines from the site; who it speaks to |
+| `assets.icon`, `screenshot`, `og_image`, `moodboard` | no | Favicon, site screenshot, share image, chosen direction board |
+| `ui`, `web`, `source` | no | Corner radius and framework; site URL and socials; how and when it was captured |
 | `notes`, `positioning`, `channels`, ... | no | Any extra fields; guesses are listed in `notes` |
 
 Asset paths are relative to the brand folder (`assets/...`) or absolute.
@@ -135,7 +146,7 @@ Typical mapping for a deck or page: background = `primary`, text = `text`, accen
 
 ## Upgrading from v1
 
-`git pull` is enough. v1 brands keep working (`schema_version: 1` is still read); new commands are `save`, `check` and `doctor`, and `scripts/logo_svg.py` traces a logo to SVG.
+`git pull` is enough. v1 and v2 brands keep working (`schema_version: 1` is still read) and the format has only gained optional fields. v2.1 adds `start`, `capture`, `preview` and `directions`, `scripts/capture.mjs`, `scripts/board.mjs` (Nano Banana 3 boards) and `scripts/palette.py`. v2 added `save`, `check`, `doctor` and `scripts/logo_svg.py`.
 
 ## License
 

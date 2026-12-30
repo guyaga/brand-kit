@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// brand-kit CLI: init | list | use | show | path | save | check | doctor
-import { execSync } from "node:child_process";
+// brand-kit CLI: start | capture | preview | directions | save | check | list | use | show | path | init | doctor
+import { execSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
@@ -16,6 +17,9 @@ import {
 import { runInterview } from "./lib/interview.mjs";
 import { validateBrand, withDefaults } from "./lib/schema.mjs";
 import { resolveAsset } from "./lib/render.mjs";
+import { brandPreviewHtml, directionsHtml } from "./lib/preview.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const cmd = process.argv[2];
 const arg = process.argv[3];
@@ -30,6 +34,10 @@ async function main() {
     case "save": return cmdSave(arg, process.argv.includes("--replace"));
     case "check": return cmdCheck(arg);
     case "doctor": return cmdDoctor();
+    case "start": return cmdStart();
+    case "capture": return cmdCapture();
+    case "preview": return cmdPreview(arg);
+    case "directions": return cmdDirections(arg);
     case "help":
     case "--help":
     case "-h":
@@ -44,6 +52,10 @@ async function main() {
 function cmdHelp() {
   console.log(`brand-kit — store and serve brand profiles
 
+  brand-kit start             The opening question and what is connected (website / brand file / nothing yet)
+  brand-kit capture <url> --name <slug>   Read a brand from a website into a draft (Firecrawl, or a plain fetch)
+  brand-kit preview <name|brand.json> [--open]   One-page HTML preview to approve or fix
+  brand-kit directions <directions.json> [--open] Side-by-side page of 2-3 brand directions
   brand-kit init              Conversational setup of a new brand
   brand-kit list              List all installed brands
   brand-kit use <name>        Set the active brand
@@ -93,7 +105,7 @@ function cmdSave(file, replace) {
   const from = path.dirname(path.resolve(file));
   const copies = [];
   for (const [key, value] of Object.entries(brand.assets)) {
-    if (typeof value !== "string" || !/\.(svg|png|jpe?g|webp|avif|woff2?|ttf|otf)$/i.test(value)) continue;
+    if (typeof value !== "string" || !/\.(svg|png|jpe?g|webp|avif|ico|gif|woff2?|ttf|otf)$/i.test(value)) continue;
     const source = [path.resolve(from, value), path.join(assetsDir(brand.name), value.replace(/^assets[\\/]/, ""))].find((p) => fs.existsSync(p));
     if (!source) throw new Error(`assets.${key}: file not found: ${value}`);
     copies.push([key, source]);
@@ -156,12 +168,69 @@ function cmdDoctor() {
   const fc = run("firecrawl --version");
   const fcStatus = fc ? run("firecrawl --status") || "" : "";
   const fcAuth = fc && !/not (logged|authenticated)|no api key|unauthenticated/i.test(fcStatus) && /credits/i.test(fcStatus);
-  row(!!fc, `Firecrawl CLI${fc ? " " + fc.trim() : ""} (reads colours, fonts and logo from a website)`, "npm i -g firecrawl-cli   then   firecrawl login   (browser sign-in, free tier)");
-  if (fc) row(fcAuth, "Firecrawl CLI signed in", "firecrawl login");
+  row(!!fc, `Firecrawl CLI${fc ? " " + fc.trim() : ""} (reads colours, fonts and logo from a website)`, "npm install -g firecrawl-cli   then   firecrawl login --browser   (free account at firecrawl.dev, 1,000 credits to start)");
+  if (fc) row(fcAuth, "Firecrawl CLI signed in", "firecrawl login --browser");
   row(!!process.env.FIRECRAWL_API_KEY, "FIRECRAWL_API_KEY (API fallback when the CLI is not used)", fc ? "" : "or set FIRECRAWL_API_KEY from firecrawl.dev/app/api-keys");
   const py = run("python -c \"import potrace, resvg_py, PIL, numpy; print('ok')\"") || run("python3 -c \"import potrace, resvg_py, PIL, numpy; print('ok')\"");
   row(!!py, "logo tracing (scripts/logo_svg.py, only when no SVG logo exists)", "pip install potracer resvg_py pillow numpy");
-  if (!fc && !process.env.FIRECRAWL_API_KEY) console.log("\n  No Firecrawl: Claude can still read the site itself, or you can give the colours, fonts and logo by hand.");
+  row(!!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), "GEMINI_API_KEY (Nano Banana 3 boards for a brand from scratch)", "free key at https://aistudio.google.com/apikey (image calls need billing on), then set GEMINI_API_KEY");
+  if (!fc && !process.env.FIRECRAWL_API_KEY) console.log("\n  No Firecrawl CLI or key: if the Firecrawl connector is on in Claude, Claude uses it. Otherwise it reads the site with a plain fetch and a screenshot, or you give the colours, fonts and logo by hand.");
+}
+
+function cmdStart() {
+  const run = (c) => { try { return execSync(c, { stdio: ["ignore", "pipe", "ignore"], timeout: 30000 }).toString().trim(); } catch { return null; } };
+  const brands = listBrands(), active = getActiveName();
+  const fc = run("firecrawl --version");
+  console.log(`brand-kit start
+  Stored brands: ${brands.length ? brands.map((b) => (b === active ? b + " (active)" : b)).join(", ") : "none"}
+  Website capture: ${fc ? "Firecrawl CLI " + fc : process.env.FIRECRAWL_API_KEY ? "Firecrawl API key" : "no Firecrawl CLI or key (Claude checks for the Firecrawl connector, else plain fetch + screenshot)"}
+  Brand from scratch boards: ${process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY ? "Nano Banana 3 ready (GEMINI_API_KEY)" : "no GEMINI_API_KEY: directions are shown as colour and font cards only"}
+
+Ask the user one question:
+  "Do you have a website, a brand file or guide, or nothing yet?"
+  1. Website        -> node cli.mjs capture <url> --name <slug>, then review, then preview
+  2. Brand file     -> read the PDF / images / logo they give, write brand.json, then preview
+  3. Nothing yet    -> 6-8 short questions (references/from-scratch.md), 2-3 directions, then build the kit`);
+}
+
+function cmdCapture() {
+  const r = spawnSync(process.execPath, [path.join(HERE, "scripts", "capture.mjs"), ...process.argv.slice(3)], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
+
+function loadForPreview(target) {
+  if (!target) target = getActiveName();
+  if (!target) throw new Error("Usage: brand-kit preview <name|brand.json> [--out file.html] [--open]");
+  const file = fs.existsSync(target) && fs.statSync(target).isFile() ? path.resolve(target) : path.join(brandDir(target), "brand.json");
+  if (!fs.existsSync(file)) throw new Error(`Not found: ${target}`);
+  return { file, brand: JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) };
+}
+
+function writeAndOpen(html, out) {
+  fs.writeFileSync(out, html);
+  console.log(`✓ Preview: ${out}`);
+  if (process.argv.includes("--open")) {
+    const opener = process.platform === "win32" ? ["cmd", ["/c", "start", "", out]] : process.platform === "darwin" ? ["open", [out]] : ["xdg-open", [out]];
+    spawnSync(opener[0], opener[1], { stdio: "ignore" });
+  }
+}
+
+function outArg(fallback) {
+  const i = process.argv.indexOf("--out");
+  return i > 0 ? path.resolve(process.argv[i + 1]) : fallback;
+}
+
+function cmdPreview(target) {
+  const { file, brand } = loadForPreview(target && !target.startsWith("--") ? target : null);
+  const checked = validateBrand(withDefaults(brand));
+  if (!checked.ok) console.log(`Note: other skills can't read this yet:\n  ${checked.errors.join("\n  ")}`);
+  writeAndOpen(brandPreviewHtml(brand, path.dirname(file)), outArg(path.join(path.dirname(file), "preview.html")));
+}
+
+function cmdDirections(file) {
+  if (!file || !fs.existsSync(file)) throw new Error("Usage: brand-kit directions <directions.json> [--out file.html] [--open]");
+  const spec = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  writeAndOpen(directionsHtml(spec, path.dirname(path.resolve(file))), outArg(path.join(path.dirname(path.resolve(file)), "directions.html")));
 }
 
 function cmdPath(name) {
