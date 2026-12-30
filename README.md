@@ -63,7 +63,7 @@ This is the contract other skills rely on.
     ├── brand.json.bak-…  dated backups made by "save --replace"
     └── assets/           logo.svg, logo.png, logo-light.svg, logo-dark.svg, person photo, ...
 ```
-Brands live outside the skill folder, so updating the skill never touches them.
+Brands live outside the skill folder, so updating the skill never touches them. To keep brands somewhere else (a test, a client folder), set `BRAND_KITS_DIR` to that folder.
 
 ### brand.json
 ```json
